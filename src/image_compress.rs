@@ -63,7 +63,12 @@ fn encode_jpeg(img: &image::RgbImage, quality: u8) -> Result<Vec<u8>, PdbError> 
     let mut buf = Vec::new();
     let encoder = JpegEncoder::new_with_quality(&mut buf, quality);
     encoder
-        .write_image(img.as_raw(), img.width(), img.height(), ExtendedColorType::Rgb8)
+        .write_image(
+            img.as_raw(),
+            img.width(),
+            img.height(),
+            ExtendedColorType::Rgb8,
+        )
         .map_err(|e| PdbError::Image(format!("encode failed: {e}")))?;
     Ok(buf)
 }

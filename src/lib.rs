@@ -5,10 +5,12 @@
 //! image records (JPEG) in place and rewrite the container, keeping every other
 //! record untouched so the Kindle can still open the book.
 
+pub mod cli;
 pub mod image_compress;
 pub mod mobi;
 pub mod pdb;
 
+pub use cli::{Cli, run};
 pub use mobi::{CompressOptions, CompressStats, compress_bytes};
 
 #[cfg(test)]

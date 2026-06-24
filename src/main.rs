@@ -1,7 +1,24 @@
-//! compress-mobi CLI entry point. Wired up in the CLI step.
+//! compress-mobi CLI entry point.
 
-fn main() {
-    // The real argument parsing and compression pipeline are implemented in the
-    // CLI step. Keeping main minimal lets the library carry the logic and tests.
-    println!("compress-mobi: see `--help` (CLI not wired yet)");
+use clap::Parser;
+use compress_mobi::{Cli, run};
+
+fn main() -> std::process::ExitCode {
+    let cli = Cli::parse();
+    match run(&cli) {
+        Ok(stats) => {
+            println!(
+                "Compressed {} image(s): {} -> {} bytes ({:.1}% smaller)",
+                stats.images_recompressed,
+                stats.input_bytes,
+                stats.output_bytes,
+                stats.reduction_percent(),
+            );
+            std::process::ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("error: {err:#}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }
