@@ -22,8 +22,10 @@ mature MOBI *writer* crate (none exists in Rust: `mobi` is read-only, `rbook` la
 - **Compression:** `--quality` (default 75) **plus a per-image size cap** (default 127 KB); lower
   the quality automatically until the recompressed image fits the cap.
 - **Resolution:** recompress only, keep original resolution (no downscale yet).
-- **CLI:** `compress-mobi <FILE.mobi> <OUTPUT_DIR> [--quality N] [--max-size-kb N]`. The output
-  directory is resolved relative to the current directory; the output reuses the input file name.
+- **CLI:** `compress-mobi <INPUT> <OUTPUT_DIR> [--quality N] [--max-size-kb N]`, where `INPUT` is
+  either a `.mobi` file or a directory. For a directory, every `.mobi` directly inside it is
+  compressed (non-recursive); per-file failures are collected and reported instead of aborting the
+  batch, and the process exits non-zero if any file failed. The output reuses each input file name.
 
 ## Stack & architecture
 - Rust (edition 2024), single crate with both a library and a binary.

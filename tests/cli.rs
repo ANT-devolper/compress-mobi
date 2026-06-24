@@ -83,7 +83,11 @@ fn compresses_a_mobi_into_the_output_dir() {
     );
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("Compressed 1 image"), "summary: {stdout}");
+    assert!(stdout.contains("1 image(s)"), "summary: {stdout}");
+    assert!(
+        stdout.contains("total: 1 ok, 0 failed"),
+        "summary: {stdout}"
+    );
 }
 
 #[test]
@@ -104,4 +108,41 @@ fn rejects_non_mobi_input() {
     assert!(!output.status.success(), "should reject non-MOBI input");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("MOBI"), "stderr: {stderr}");
+}
+
+#[test]
+fn compresses_every_mobi_in_a_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let input_dir = dir.path().join("books");
+    let output_dir = dir.path().join("out");
+    std::fs::create_dir(&input_dir).unwrap();
+
+    let good = build_mobi(&[b"<html>page</html>".to_vec(), noisy_jpeg(256, 256, 95)]);
+    std::fs::write(input_dir.join("vol1.mobi"), &good).unwrap();
+    std::fs::write(input_dir.join("vol2.mobi"), &good).unwrap();
+    // A non-.mobi file is ignored; an invalid .mobi is reported as a failure.
+    std::fs::write(input_dir.join("cover.txt"), b"not a book").unwrap();
+    let mut bad = good.clone();
+    bad[60..68].copy_from_slice(b"BOOKTEST");
+    std::fs::write(input_dir.join("broken.mobi"), &bad).unwrap();
+
+    let output = Command::new(env!("CARGO_BIN_EXE_compress-mobi"))
+        .arg(&input_dir)
+        .arg(&output_dir)
+        .output()
+        .expect("binary runs");
+
+    // One file failed, so the process exits non-zero.
+    assert!(!output.status.success(), "should fail when a file fails");
+
+    assert!(output_dir.join("vol1.mobi").exists());
+    assert!(output_dir.join("vol2.mobi").exists());
+    assert!(!output_dir.join("cover.txt").exists());
+    assert!(!output_dir.join("broken.mobi").exists());
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("total: 2 ok, 1 failed"),
+        "summary: {stdout}"
+    );
 }

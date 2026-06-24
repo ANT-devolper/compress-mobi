@@ -10,7 +10,7 @@ pub mod image_compress;
 pub mod mobi;
 pub mod pdb;
 
-pub use cli::{Cli, run};
+pub use cli::{Cli, FileOutcome, RunReport, run};
 pub use mobi::{CompressOptions, CompressStats, compress_bytes};
 
 #[cfg(test)]

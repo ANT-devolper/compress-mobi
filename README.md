@@ -11,9 +11,12 @@ opens normally.
 
 ## Usage
 ```
-compress-mobi <FILE.mobi> <OUTPUT_DIR> [--quality N] [--max-size-kb N]
+compress-mobi <INPUT> <OUTPUT_DIR> [--quality N] [--max-size-kb N]
 ```
-- `OUTPUT_DIR` is resolved relative to the current directory; the output reuses the input name.
+- `INPUT` is either a `.mobi` file or a directory. When it is a directory, every `.mobi` file
+  directly inside it is compressed (non-recursive). Failures on individual files are reported at
+  the end and the process exits non-zero if any file failed.
+- `OUTPUT_DIR` is resolved relative to the current directory; each output reuses its input name.
 - `--quality` JPEG quality 0-100 (default 75).
 - `--max-size-kb` per-image size cap in KB (default 127).
 
