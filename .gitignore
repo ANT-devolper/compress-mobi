@@ -1,1 +1,14 @@
 /target
+
+# Local AI tooling
+.ai-jail
+
+# Local input/output working folders
+/input
+/output
+
+# Local sample books (do not commit large binaries)
+*.mobi
+
+# WSL "mark of the web" alternate-data-stream artifacts
+*:Zone.Identifier
