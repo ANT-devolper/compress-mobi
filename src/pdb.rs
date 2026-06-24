@@ -140,6 +140,40 @@ impl PdbFile {
     pub fn type_creator(&self) -> &[u8] {
         &self.header[60..68]
     }
+
+    /// Serialize the container back to bytes, recomputing every record offset
+    /// from the current record sizes. The header's record count is patched to
+    /// match `records`; all other header bytes are kept verbatim.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut header = self.header;
+        let num = self.records.len() as u16;
+        header[NUM_RECORDS_OFFSET..NUM_RECORDS_OFFSET + 2].copy_from_slice(&num.to_be_bytes());
+
+        let record_list_end = HEADER_LEN + self.records.len() * RECORD_INFO_LEN;
+        let first_offset = record_list_end + self.gap.len();
+
+        // Compute sequential, contiguous offsets from the record sizes.
+        let mut offsets = Vec::with_capacity(self.records.len());
+        let mut cur = first_offset;
+        for r in &self.records {
+            offsets.push(cur);
+            cur += r.data.len();
+        }
+
+        let total = cur;
+        let mut out = Vec::with_capacity(total);
+        out.extend_from_slice(&header);
+        for (i, r) in self.records.iter().enumerate() {
+            out.extend_from_slice(&(offsets[i] as u32).to_be_bytes());
+            out.push(r.attributes);
+            out.extend_from_slice(&r.unique_id);
+        }
+        out.extend_from_slice(&self.gap);
+        for r in &self.records {
+            out.extend_from_slice(&r.data);
+        }
+        out
+    }
 }
 
 #[cfg(test)]
@@ -223,5 +257,33 @@ mod tests {
         let bytes = build_pdb("Empty", b"BOOKMOBI", &[], &[]);
         let pdb = PdbFile::parse(&bytes).expect("should parse");
         assert_eq!(pdb.records.len(), 0);
+    }
+
+    #[test]
+    fn round_trips_byte_for_byte() {
+        let records = vec![b"first".to_vec(), b"second-record".to_vec(), b"3".to_vec()];
+        let bytes = build_pdb("Round Trip", b"BOOKMOBI", &[0, 0], &records);
+
+        let pdb = PdbFile::parse(&bytes).expect("should parse");
+        assert_eq!(pdb.to_bytes(), bytes, "serialize must reproduce the input");
+    }
+
+    #[test]
+    fn recomputes_offsets_after_resizing_a_record() {
+        let records = vec![b"AAA".to_vec(), b"BBBBBB".to_vec(), b"CC".to_vec()];
+        let bytes = build_pdb("Resize", b"BOOKMOBI", &[0, 0], &records);
+
+        let mut pdb = PdbFile::parse(&bytes).expect("should parse");
+        // Shrink the middle record; offsets of later records must follow.
+        pdb.records[1].data = b"B".to_vec();
+
+        let reserialized = pdb.to_bytes();
+        let reparsed = PdbFile::parse(&reserialized).expect("should re-parse");
+
+        assert_eq!(reparsed.records[0].data, b"AAA");
+        assert_eq!(reparsed.records[1].data, b"B");
+        assert_eq!(reparsed.records[2].data, b"CC");
+        // The third record now starts earlier; the file is shorter by 5 bytes.
+        assert_eq!(reserialized.len(), bytes.len() - 5);
     }
 }
